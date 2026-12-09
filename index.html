@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oceanography Prelim Study</title>
+<style>
+  body{font-family:system-ui,sans-serif;background:#f4f6fb;margin:0;color:#222}
+  .wrap{max-width:720px;margin:0 auto;padding:20px}
+  h1{font-size:1.4rem;text-align:center}
+  .bar{display:flex;gap:10px;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+  select,button.ctl{padding:8px 10px;border-radius:8px;border:1px solid #ccd;background:#fff;font-size:1rem}
+  .card{background:#fff;border-radius:14px;box-shadow:0 2px 8px #0002;padding:22px}
+  .q{font-size:1.15rem;font-weight:600;margin-bottom:16px}
+  .opt{display:block;width:100%;text-align:left;padding:12px 14px;margin:8px 0;font-size:1rem;border:2px solid #dde;border-radius:10px;background:#fff;cursor:pointer;color:#222}
+  .opt:hover:not(:disabled){border-color:#4255ff}
+  .opt.right{background:#d8f5e0;border-color:#2ea44f}
+  .opt.wrong{background:#fde0e0;border-color:#d33}
+  #next{margin-top:14px;padding:10px 20px;font-size:1rem;border:0;border-radius:8px;background:#4255ff;color:#fff;cursor:pointer;display:none}
+  .done{text-align:center;font-size:1.2rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Oceanography Prelim Study</h1>
+  <div class="bar">
+    <select id="set">
+      <option value="all">All questions</option>
+      <option value="1">Prelim 1</option>
+      <option value="2">Prelim 2</option>
+    </select>
+    <label><input type="checkbox" id="shuffle" checked> Shuffle order</label>
+    <span id="status"></span>
+  </div>
+  <div class="card" id="card"></div>
+</div>
+<script src="questions.js"></script>
+<script>
+let deck=[],i=0,score=0,answered=false;
+const card=document.getElementById('card'),status=document.getElementById('status');
+
+function start(){
+  const s=document.getElementById('set').value;
+  deck=QUESTIONS.filter(q=>s==='all'||q.exam==s);
+  if(document.getElementById('shuffle').checked)
+    for(let k=deck.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[deck[k],deck[j]]=[deck[j],deck[k]];}
+  i=0;score=0;show();
+}
+function show(){
+  answered=false;
+  if(i>=deck.length){
+    card.innerHTML=`<div class="done">Done! Score: ${score} / ${deck.length}<br><br><button class="ctl" onclick="start()">Restart</button></div>`;
+    status.textContent='';return;
+  }
+  const q=deck[i];
+  status.textContent=`${i+1} / ${deck.length} · Score ${score}`;
+  card.innerHTML='';
+  const d=document.createElement('div');d.className='q';d.textContent=q.q;card.appendChild(d);
+  q.options.forEach((o,k)=>{
+    const b=document.createElement('button');b.className='opt';b.textContent=o;
+    b.onclick=()=>pick(k,b);card.appendChild(b);
+  });
+  const n=document.createElement('button');n.id='next';n.textContent='Next';
+  n.onclick=()=>{i++;show();};card.appendChild(n);
+}
+function pick(k,btn){
+  if(answered)return;answered=true;
+  const q=deck[i],btns=card.querySelectorAll('.opt');
+  btns.forEach(b=>b.disabled=true);
+  btns[q.answer].classList.add('right');
+  if(k===q.answer)score++;else btn.classList.add('wrong');
+  status.textContent=`${i+1} / ${deck.length} · Score ${score}`;
+  document.getElementById('next').style.display='inline-block';
+}
+document.getElementById('set').onchange=start;
+document.getElementById('shuffle').onchange=start;
+start();
+</script>
+</body>
+</html>
