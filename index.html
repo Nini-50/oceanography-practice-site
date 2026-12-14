@@ -17,6 +17,8 @@
   .opt.right{background:#d8f5e0;border-color:#2ea44f}
   .opt.wrong{background:#fde0e0;border-color:#d33}
   #next{margin-top:14px;padding:10px 20px;font-size:1rem;border:0;border-radius:8px;background:#4255ff;color:#fff;cursor:pointer;display:none}
+  .rv{margin-top:14px;margin-right:10px;padding:10px 16px;font-size:1rem;border:2px solid #4255ff;border-radius:8px;background:#fff;color:#4255ff;cursor:pointer}
+  .rv.in{background:#4255ff;color:#fff}
   .done{text-align:center;font-size:1.2rem}
 </style>
 </head>
@@ -28,6 +30,7 @@
       <option value="all">All questions</option>
       <option value="1">Prelim 1</option>
       <option value="2">Prelim 2</option>
+      <option value="missed">My review set</option>
     </select>
     <label><input type="checkbox" id="shuffle" checked> Shuffle order</label>
     <span id="status"></span>
@@ -37,18 +40,30 @@
 <script src="questions.js"></script>
 <script>
 let deck=[],i=0,score=0,answered=false;
+const KEY='ocean-review-set';
+const qid=q=>q.exam+'|'+q.q;
+let review=new Set(JSON.parse(localStorage.getItem(KEY)||'[]'));
+const saveReview=()=>{localStorage.setItem(KEY,JSON.stringify([...review]));updateOpt()};
+function updateOpt(){const o=document.querySelector('#set option[value=missed]');if(o)o.textContent='My review set ('+review.size+')'}
 const card=document.getElementById('card'),status=document.getElementById('status');
 
 function start(){
   const s=document.getElementById('set').value;
-  deck=QUESTIONS.filter(q=>s==='all'||q.exam==s);
+  deck=QUESTIONS.filter(q=>s==='missed'?review.has(qid(q)):(s==='all'||q.exam==s));
   if(document.getElementById('shuffle').checked)
     for(let k=deck.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[deck[k],deck[j]]=[deck[j],deck[k]];}
   i=0;score=0;show();
 }
+function toggleBtn(q){
+  const b=document.createElement('button');b.className='rv';
+  const upd=()=>{const on=review.has(qid(q));b.textContent=on?'Remove from review set':'Add to review set';b.classList.toggle('in',on)};
+  b.onclick=()=>{review.has(qid(q))?review.delete(qid(q)):review.add(qid(q));saveReview();upd()};
+  upd();return b;
+}
 function show(){
   answered=false;
   if(i>=deck.length){
+    if(!deck.length){card.innerHTML='<div class="done">No questions here yet. Questions you miss are added to your review set automatically.</div>';status.textContent='';return}
     card.innerHTML=`<div class="done">Done! Score: ${score} / ${deck.length}<br><br><button class="ctl" onclick="start()">Restart</button></div>`;
     status.textContent='';return;
   }
@@ -60,6 +75,7 @@ function show(){
     const b=document.createElement('button');b.className='opt';b.textContent=o;
     b.onclick=()=>pick(k,b);card.appendChild(b);
   });
+  card.appendChild(toggleBtn(q));
   const n=document.createElement('button');n.id='next';n.textContent='Next';
   n.onclick=()=>{i++;show();};card.appendChild(n);
 }
@@ -68,12 +84,13 @@ function pick(k,btn){
   const q=deck[i],btns=card.querySelectorAll('.opt');
   btns.forEach(b=>b.disabled=true);
   btns[q.answer].classList.add('right');
-  if(k===q.answer)score++;else btn.classList.add('wrong');
+  if(k===q.answer)score++;else{btn.classList.add('wrong');review.add(qid(q));saveReview();const t=card.querySelector('.rv');t.textContent='Remove from review set';t.classList.add('in')}
   status.textContent=`${i+1} / ${deck.length} · Score ${score}`;
   document.getElementById('next').style.display='inline-block';
 }
 document.getElementById('set').onchange=start;
 document.getElementById('shuffle').onchange=start;
+updateOpt();
 start();
 </script>
 </body>
